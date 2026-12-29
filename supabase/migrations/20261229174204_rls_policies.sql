@@ -1,0 +1,11 @@
+-- RLS policies: written by Stephen.
+--
+-- Tables (RLS already enabled, no policies yet, so everything is denied):
+--   members(user_id)                       who may see the data (owner + helper)
+--   jobs(...)                              shared by all members
+--   steps(job_id -> jobs, ...)             shared by all members
+--
+-- tests/rls.test.ts says what must hold: a member can read and write jobs and steps,
+-- an outsider (signed in but not in members) reads nothing and writes nothing,
+-- and a signed-out visitor reads nothing. members itself should not be writable
+-- from the client.
