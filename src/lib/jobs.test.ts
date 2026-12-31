@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { parseJob, parseStep } from "./jobs";
+import { isUuid, parseJob, parseStep } from "./jobs";
+
+describe("isUuid", () => {
+  it("accepts a uuid and rejects anything else", () => {
+    expect(isUuid("00000000-0000-4000-8000-000000000001")).toBe(true);
+    expect(isUuid("not-a-uuid")).toBe(false);
+    expect(isUuid("")).toBe(false);
+  });
+});
 
 const form = (fields: Record<string, string>) => {
   const data = new FormData();

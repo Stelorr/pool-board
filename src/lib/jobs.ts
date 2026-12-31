@@ -43,6 +43,16 @@ export type Step = {
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; errors: Record<string, string> };
 
+// What a form action hands back: field errors (plus "form" for a general one), the values to
+// keep in the inputs, and whether a save went through.
+export type FormState = { errors?: Record<string, string>; values?: Record<string, string>; saved?: boolean };
+
+export const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
+export function formValues(form: FormData): Record<string, string> {
+  return Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string>;
+}
+
 const MAX_TEXT = 200;
 
 function text(form: FormData, field: string, label: string, errors: Record<string, string>) {
