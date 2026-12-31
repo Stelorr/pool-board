@@ -62,12 +62,18 @@ function text(form: FormData, field: string, label: string, errors: Record<strin
   return value;
 }
 
+function isRealDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value);
+  // Out-of-range parts (month 13) give an Invalid Date; day overflow (Feb 30) rolls into the next month.
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
+}
+
 // Empty means "not set yet". Anything else must be a real calendar date (YYYY-MM-DD).
 function date(form: FormData, field: string, label: string, errors: Record<string, string>) {
   const value = String(form.get(field) ?? "").trim();
   if (!value) return null;
-  const real = /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(value).toISOString().startsWith(value);
-  if (!real) {
+  if (!isRealDate(value)) {
     errors[field] = `${label} must be a valid date.`;
     return null;
   }

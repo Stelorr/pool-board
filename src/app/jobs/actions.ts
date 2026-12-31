@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { formValues, isUuid, parseJob, parseStep, type FormState, type Step } from "@/lib/jobs";
-import { moveStep } from "@/lib/steps";
+import { moveStep, type StepOrder } from "@/lib/steps";
 import { createClient } from "@/lib/supabase/server";
 
 // Row Level Security is what stops a non-member; these actions still check input on the server.
@@ -34,7 +34,7 @@ export async function updateJob(jobId: string, _prev: FormState, formData: FormD
   if (!data.length) return { errors: { form: NOT_FOUND }, values };
   revalidatePath("/jobs");
   revalidatePath(`/jobs/${jobId}`);
-  return { saved: true, values };
+  return { saved: true }; // no values: the form shows the refreshed job
 }
 
 export async function addStep(jobId: string, _prev: FormState, formData: FormData): Promise<FormState> {
@@ -82,17 +82,15 @@ export async function setStepInspection(stepId: string, jobId: string, inspectio
 export async function moveStepAction(jobId: string, stepId: string, direction: "up" | "down") {
   if (!isUuid(jobId) || !isUuid(stepId) || (direction !== "up" && direction !== "down")) return;
   const supabase = await createClient();
-  const { data, error } = await supabase.from("steps").select("*").eq("job_id", jobId);
+  const { data, error } = await supabase.from("steps").select("id, position").eq("job_id", jobId);
   if (error) throw error;
-  const steps = data as Step[];
 
-  const newPosition = new Map(moveStep(steps, stepId, direction).map((change) => [change.id, change.position]));
-  if (!newPosition.size) return;
-  // One upsert by id = one transaction, so the (deferred) unique position check passes at the end.
-  // Full rows are sent because an upsert checks NOT NULL columns before it finds the conflict.
-  const rows = steps.filter((s) => newPosition.has(s.id)).map((s) => ({ ...s, position: newPosition.get(s.id)! }));
-  const { error: upsertError } = await supabase.from("steps").upsert(rows, { onConflict: "id" });
-  if (upsertError) throw upsertError;
+  const changes = moveStep(data as StepOrder[], stepId, direction);
+  if (!changes.length) return;
+  // The database function changes only `position`, in one transaction, so the (deferred) unique check
+  // passes at the end and a step deleted or edited by the other user in the meantime is left alone.
+  const { error: moveError } = await supabase.rpc("set_step_positions", { p_job_id: jobId, p_positions: changes });
+  if (moveError) throw moveError;
   revalidatePath(`/jobs/${jobId}`);
 }
 

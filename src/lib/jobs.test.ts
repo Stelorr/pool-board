@@ -46,8 +46,11 @@ describe("parseJob", () => {
   });
 
   it("rejects dates that are not real calendar dates", () => {
-    expect(errorsOf(parseJob(form({ ...valid, permit_approved_on: "2027-02-30" }))).permit_approved_on).toBeDefined();
-    expect(errorsOf(parseJob(form({ ...valid, permit_approved_on: "next week" }))).permit_approved_on).toBeDefined();
+    // 2027-13-45, 2027-00-10 and 2027-02-32 used to crash with a RangeError instead of returning an error
+    for (const bad of ["2027-02-30", "2027-13-45", "2027-00-10", "2027-02-32", "next week"]) {
+      expect(errorsOf(parseJob(form({ ...valid, permit_approved_on: bad }))).permit_approved_on, bad).toBeDefined();
+      expect(errorsOf(parseJob(form({ ...valid, dig_start_on: bad }))).dig_start_on, bad).toBeDefined();
+    }
   });
 
   it("rejects a dig start with no permit date", () => {
