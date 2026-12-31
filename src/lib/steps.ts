@@ -13,6 +13,12 @@ export type StepOrder = { id: string; position: number };
  */
 export function moveStep(steps: StepOrder[], id: string, direction: "up" | "down"): StepOrder[] {
   // TODO(Stephen): write this
-  void [steps, id, direction];
-  throw new Error("moveStep is not written yet");
+const sorted = [...steps].sort((a, b) => a.position - b.position);
+const from = sorted.findIndex((s) => s.id === id);
+const to = direction === "up" ? from - 1 : from + 1;
+if (from === -1 || to < 0 || to >= sorted.length) return [];
+[sorted[from], sorted[to]] = [sorted[to], sorted[from]];
+return sorted.flatMap((s, i) =>
+  s.position === i + 1 ? [] : [{ id: s.id, position: i + 1 }]
+);
 }
